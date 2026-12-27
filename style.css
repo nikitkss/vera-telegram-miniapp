@@ -1,0 +1,24 @@
+:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #050505; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #050505; color: #eee; }
+body { min-height: 100vh; min-height: 100dvh; overflow: hidden; }
+.terminal { padding: 27px 10px 24px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: flex-start; }
+.system { color: #e51c55; font-size: 12px; margin-bottom: 12px; min-height: 16px; white-space: nowrap; text-shadow: 0 0 8px #e51c5577; }
+.cursor { color: #ff315f; opacity: 1; }
+.cursor.blink { animation: blink .7s steps(2, start) infinite; }
+@keyframes blink { to { visibility: hidden; } }
+.status, .prompt, .secret, .hint { opacity: 0; transition: opacity .45s ease; }
+.status.shown, .prompt.shown, .secret.shown, .hint.shown { opacity: 1; }
+.status { font-size: 12px; margin-bottom: 25px; }
+.status span { color: #35d77c; }
+.prompt { font-size: 13px; font-style: italic; margin: 0 0 18px; }
+.secret { border: 0; background: #c9003d; color: white; padding: 14px 20px; min-height: 44px; font: 700 11px ui-monospace, monospace; letter-spacing: 1px; box-shadow: 0 0 18px #b0003a55; cursor: pointer; }
+.lock { margin-right: 7px; }
+.hint { color: #999; font-size: 9px; margin: 12px 0 0; }
+.heart-screen { position: fixed; inset: 0; background: #000; display: none; align-items: center; justify-content: center; overflow: hidden; padding: 10px; }
+.heart-screen.visible { display: flex; }
+.heart { width: min(94vw, 560px); height: min(94vw, 560px); position: relative; flex: none; }
+.word { position: absolute; transform: translate(-50%, -50%); color: #e43c70; font: 700 clamp(5px, 1.55vw, 8px) ui-monospace, monospace; white-space: nowrap; opacity: 0; text-shadow: 0 0 4px #f01859, 0 0 9px #a20d40; animation: glow-in .9s ease forwards; }
+.word:nth-child(3n) { color: #f4dce5; }
+.word:nth-child(4n) { color: #ff789e; }
+@keyframes glow-in { 0% { opacity: 0; filter: brightness(.4); text-shadow: none; } 55% { opacity: 1; filter: brightness(1.9); } 100% { opacity: .9; filter: brightness(1); } }
