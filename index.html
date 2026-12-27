@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050505" />
+  <title>heart.PROTOCOL_v2</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="terminal" id="terminal">
+    <div class="system" id="systemLine"><span class="system-text"></span><span class="cursor">_</span></div>
+    <div class="status" id="status">[status] <span>READY</span></div>
+    <p class="prompt" id="prompt">&gt; Секретное сообщение для тебя, открой его</p>
+    <button class="secret" id="secret"><span class="lock">♙</span> СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+    <p class="hint" id="hint">(или просто нажми в любом месте)</p>
+  </main>
+  <section class="heart-screen" id="heartScreen" aria-label="Сердце из признаний">
+    <div class="heart" id="heart"></div>
+  </section>
+  <script src="app.js"></script>
+</body>
+</html>
