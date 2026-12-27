@@ -1,0 +1,18 @@
+:root { color-scheme: dark; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; background: #050505; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #050505; color: #eee; }
+body { min-height: 100vh; min-height: 100dvh; overflow: hidden; }
+.terminal { padding: 27px 10px 24px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: flex-start; }
+.system { color: #b72b63; font-size: 12px; margin-bottom: 12px; white-space: nowrap; }
+.status { font-size: 12px; margin-bottom: 25px; }
+.status span { color: #35d77c; }
+.prompt { font-size: 13px; font-style: italic; margin: 0 0 18px; }
+.secret { border: 0; background: #c9003d; color: white; padding: 14px 20px; min-height: 44px; font: 700 11px ui-monospace, monospace; letter-spacing: 1px; box-shadow: 0 0 18px #b0003a55; cursor: pointer; }
+.lock { margin-right: 7px; }
+.hint { color: #999; font-size: 9px; margin: 12px 0 0; }
+.heart-screen { position: fixed; inset: 0; background: #000; display: none; align-items: center; justify-content: center; overflow: hidden; padding: 10px; }
+.heart-screen.visible { display: flex; }
+.heart { width: min(94vw, 560px); aspect-ratio: 1; position: relative; }
+.word { position: absolute; transform: translate(-50%, -50%); color: #d33a69; font: 600 clamp(5px, 1.65vw, 10px) ui-monospace, monospace; white-space: nowrap; opacity: 0; animation: appear .7s forwards; text-shadow: 0 0 5px #a20d40; }
+.word:nth-child(5n) { color: #f0dce4; }
+@keyframes appear { to { opacity: 1; } }
