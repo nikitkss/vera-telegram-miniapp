@@ -126,10 +126,12 @@ function revealHeart() {
   document.getElementById("terminal").style.display = "none";
   const screen = document.getElementById("heartScreen");
   const heart = document.getElementById("heart");
-  if (heart.childElementCount) return;
-  makeHeartPositions(heart);
-  requestAnimationFrame(() => screen.classList.add("visible"));
-}
 
-document.getElementById("secret").addEventListener("click", revealHeart);
-startTerminalSequence();
+  if (heart.childElementCount) return;
+
+  screen.classList.add("visible");
+
+  requestAnimationFrame(() => {
+    makeHeartPositions(heart);
+  });
+}
