@@ -135,3 +135,19 @@ function revealHeart() {
     makeHeartPositions(heart);
   });
 }
+// Запуск начального экрана
+startTerminalSequence();
+
+const secretButton = document.getElementById("secret");
+const terminalScreen = document.getElementById("terminal");
+
+secretButton.addEventListener("click", (event) => {
+  event.stopPropagation();
+  revealHeart();
+});
+
+terminalScreen.addEventListener("click", (event) => {
+  if (!event.target.closest("#secret")) {
+    revealHeart();
+  }
+});
