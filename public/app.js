@@ -2,7 +2,7 @@ const tg = window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
-// Keep the original phrases exactly as they were in the user's uploaded version.
+// Original phrases preserved verbatim. Each confession stays intact.
 const phrases = [
   "Я тебя люблю", "I love you", "Te amo", "Je t’aime", "Ich liebe dich",
   "Seni seviyorum", "愛してる", "사랑해", "Ti amo", "Eu te amo",
@@ -20,10 +20,8 @@ const phrases = [
   "Te amo mucho", "Kocham cię bardzo", "Ljubim te", "Szeretlek téged"
 ];
 
-// Split the original phrases into their original words, preserving order and spelling.
-const words = phrases.join(" ").split(/\s+/).filter(Boolean);
-const heartPath = Array.from({ length: 2401 }, (_, i) => {
-  const t = 2 * Math.PI * i / 2400;
+const heartPath = Array.from({ length: 3601 }, (_, i) => {
+  const t = 2 * Math.PI * i / 3600;
   return {
     x: 16 * Math.sin(t) ** 3,
     y: -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t))
@@ -43,94 +41,97 @@ function renderHeart(canvas) {
 
   const minY = Math.min(...heartPath.map(p => p.y));
   const maxY = Math.max(...heartPath.map(p => p.y));
-  const scale = Math.min(width * 0.455 / 16, height * 0.455 / 17.5);
-  const cx = width / 2, cy = height / 2;
-  const fontSize = Math.max(7, Math.min(10, scale * 0.54));
-  const rowStep = fontSize * 1.17;
-  const baseGap = fontSize * 0.20;
+  const halfY = (maxY - minY) / 2;
+  const scaleX = Math.min(width * 0.48 / 16, height * 0.42 / halfY);
+  const scaleY = scaleX * 0.86;
+  const cx = width / 2;
+  const cy = height / 2 - ((minY + maxY) / 2) * scaleY;
+  const fontSize = Math.max(8, Math.min(15, scaleX * 0.65));
+  const rowStep = fontSize * 1.42;
+  const gap = Math.max(2.2, fontSize * 0.24);
   ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
 
+  const phraseQueue = Array.from({ length: 12 }, () => phrases).flat();
+  let phraseCursor = 0;
   const rows = [];
-  let wordCursor = 0;
-  for (let y = minY + rowStep * 0.52; y < maxY; y += rowStep) {
-    const xs = [];
+  for (let y = minY + rowStep / (2 * scaleY); y < maxY; y += rowStep / scaleY) {
+    const intersections = [];
     for (let i = 0; i < heartPath.length - 1; i++) {
       const a = heartPath[i], b = heartPath[i + 1];
       if ((a.y <= y && b.y > y) || (b.y <= y && a.y > y)) {
         const t = (y - a.y) / (b.y - a.y);
-        xs.push(a.x + (b.x - a.x) * t);
+        intersections.push(a.x + (b.x - a.x) * t);
       }
     }
-    xs.sort((a,b) => a-b);
-    if (xs.length < 2) continue;
-    const left = cx + xs[0] * scale + fontSize * 0.08;
-    const right = cx + xs[xs.length - 1] * scale - fontSize * 0.08;
-    const available = right - left;
-    if (available < fontSize * 2.0) continue;
+    intersections.sort((a, b) => a - b);
+    if (intersections.length < 2) continue;
 
-    // Keep word order intact. Pack as many consecutive words as fit, then
-    // distribute only a small, even amount of extra spacing across the row.
-    const rowWords = [];
-    let used = 0;
-    while (wordCursor < words.length * 3) {
-      const word = words[wordCursor % words.length];
-      const w = ctx.measureText(word).width;
-      const next = used + (rowWords.length ? baseGap : 0) + w;
-      if (next > available) break;
-      rowWords.push({ text: word, width: w });
-      used = next;
-      wordCursor++;
+    // Separate scanline bands retain the indentation between the two upper lobes.
+    const bands = [];
+    for (let i = 0; i + 1 < intersections.length; i += 2) {
+      const left = cx + intersections[i] * scaleX;
+      const right = cx + intersections[i + 1] * scaleX;
+      if (right - left >= fontSize * 3.2) bands.push([left, right]);
     }
-    if (!rowWords.length) {
-      // A single long word can be placed centered if it fits this band.
-      const word = words[wordCursor % words.length];
-      const w = ctx.measureText(word).width;
-      if (w <= available) {
-        rowWords.push({ text: word, width: w });
-        wordCursor++;
+
+    for (const [left, right] of bands) {
+      const available = right - left;
+      const items = [];
+      let used = 0;
+      // Pack complete phrases tightly; never split a confession into separate words.
+      while (phraseCursor < phraseQueue.length) {
+        let found = -1;
+        let phraseWidth = 0;
+        const limit = Math.min(phraseQueue.length, phraseCursor + phrases.length);
+        for (let j = phraseCursor; j < limit; j++) {
+          const measured = ctx.measureText(phraseQueue[j]).width;
+          if (used + (items.length ? gap : 0) + measured <= available) {
+            found = j;
+            phraseWidth = measured;
+            break;
+          }
+        }
+        if (found < 0) break;
+        const phrase = phraseQueue[found];
+        phraseCursor = found + 1;
+        if (items.length) used += gap;
+        items.push({ text: phrase, width: phraseWidth });
+        used += phraseWidth;
       }
+      if (!items.length) continue;
+      const extra = items.length > 1
+        ? Math.min(fontSize * 0.18, Math.max(0, (available - used) / (items.length - 1)))
+        : 0;
+      const actualGap = gap + extra;
+      const lineWidth = items.reduce((sum, item) => sum + item.width, 0) + actualGap * (items.length - 1);
+      let x = left + Math.max(0, (available - lineWidth) / 2);
+      const line = [];
+      for (const item of items) {
+        line.push({ text: item.text, x, y: cy + y * scaleY });
+        x += item.width + actualGap;
+      }
+      rows.push(line);
     }
-    if (!rowWords.length) continue;
-
-    const textWidth = rowWords.reduce((s, item) => s + item.width, 0);
-    const countGaps = rowWords.length - 1;
-    const extraPerGap = countGaps ? (available - textWidth - baseGap * countGaps) / countGaps : 0;
-    // Avoid exaggerated spacing. Any small remaining side margin is centered.
-    const gap = baseGap + Math.max(0, Math.min(fontSize * 0.34, extraPerGap));
-    const rowWidth = textWidth + gap * countGaps;
-    let x = left + (available - rowWidth) / 2;
-    const items = [];
-    for (const item of rowWords) {
-      items.push({ text: item.text, x, y: cy + y * scale });
-      x += item.width + gap;
-    }
-    rows.push(items);
   }
   if (!rows.length) return false;
 
-  // Draw from the outside toward the centre while preserving each horizontal row.
-  const middle = (rows.length - 1) / 2;
-  const ordered = rows.map((row, i) => ({ row, i }))
-    .sort((a,b) => Math.abs(a.i-middle) - Math.abs(b.i-middle));
-  const all = ordered.flatMap(entry => entry.row);
+  const all = rows.flat().sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy));
   const startedAt = performance.now();
   function animate(now) {
     ctx.clearRect(0, 0, width, height);
-    const elapsed = now - startedAt;
-    let drawn = 0;
-    while (drawn < all.length && elapsed >= drawn * 25) {
-      const item = all[drawn];
+    const visible = Math.min(all.length, Math.floor((now - startedAt) / 24) + 1);
+    for (let i = 0; i < visible; i++) {
+      const item = all[i];
       ctx.save();
-      ctx.fillStyle = drawn % 7 === 0 ? "#f5dce5" : drawn % 3 === 0 ? "#ff789e" : "#ed477b";
+      ctx.fillStyle = i % 9 === 0 ? "#f5dce5" : i % 3 === 0 ? "#ff789e" : "#ed477b";
       ctx.shadowColor = "#f01859";
       ctx.shadowBlur = 4;
       ctx.fillText(item.text, item.x, item.y);
       ctx.restore();
-      drawn++;
     }
-    if (drawn < all.length) requestAnimationFrame(animate);
+    if (visible < all.length) requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
   return true;
