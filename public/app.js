@@ -229,7 +229,7 @@ function playSelectedMusic() {
   audio.pause();
   // The requested section is 2:20–2:35 of the supplied track.
   const startAt = 140;
-  const stopAt = 155;
+  const stopAt = 165;
   audio.volume = 0.88;
   try { audio.currentTime = startAt; } catch (_) {}
   const onMetadata = () => {
