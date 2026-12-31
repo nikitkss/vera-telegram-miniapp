@@ -115,8 +115,7 @@ function renderHeart(canvas) {
   }
   if (!rows.length) return false;
 
-  // First draw the outer contour: the first and last phrase of every row.
-  // Then gradually reveal the remaining phrases from the middle outward.
+  // First draw the outer contour, then fill the inside from the middle outward.
   const outline = [];
   const interior = [];
   for (const row of rows) {
@@ -135,30 +134,59 @@ function renderHeart(canvas) {
   ];
 
   const startedAt = performance.now();
-  const outlineStep = 72;
-  const fillStep = 48;
-  const outlineDuration = outline.length * outlineStep;
+  // Reveal lasts approximately 10 seconds: 3.5s for the contour, 6.5s for the fill.
+  const outlineDuration = 3500;
+  const fillDuration = 6500;
+  const outlineStep = outlineDuration / Math.max(1, outline.length);
+  const fillStep = fillDuration / Math.max(1, interior.length);
+  const revealedAt = new Array(sequence.length).fill(null);
+
+  // Each phrase gets its own shimmer rhythm, so white glints move around the heart.
+  const shimmer = sequence.map((item, index) => {
+    const seed = Math.abs(Math.sin((index + 1) * 127.1 + item.x * 0.17 + item.y * 0.31) * 43758.5453);
+    return {
+      phase: (seed % 1) * Math.PI * 2,
+      period: 2300 + (seed % 1) * 2600
+    };
+  });
 
   function animate(now) {
     ctx.clearRect(0, 0, width, height);
     const elapsed = now - startedAt;
-    let visible;
-    if (elapsed < outlineDuration) {
-      visible = Math.min(outline.length, Math.floor(elapsed / outlineStep) + 1);
-    } else {
-      const filled = Math.min(interior.length, Math.floor((elapsed - outlineDuration) / fillStep) + 1);
-      visible = outline.length + filled;
-    }
+    const outlineVisible = Math.min(outline.length, Math.floor(elapsed / outlineStep) + 1);
+    const fillElapsed = Math.max(0, elapsed - outlineDuration);
+    const fillVisible = elapsed < outlineDuration
+      ? 0
+      : Math.min(interior.length, Math.floor(fillElapsed / fillStep) + 1);
+    const visible = outlineVisible + fillVisible;
+
     for (let i = 0; i < visible; i++) {
       const item = sequence[i];
+      if (revealedAt[i] === null) {
+        revealedAt[i] = startedAt + (i < outline.length
+          ? i * outlineStep
+          : outlineDuration + (i - outline.length) * fillStep);
+      }
+
+      const age = Math.max(0, now - revealedAt[i]);
+      const appear = Math.min(1, age / 240);
+      const pulse = (Math.sin((now / shimmer[i].period) * Math.PI * 2 + shimmer[i].phase) + 1) / 2;
+      const white = Math.pow(Math.max(0, (pulse - 0.78) / 0.22), 2) * 0.92;
+      const r = Math.round(237 + (255 - 237) * white);
+      const g = Math.round(71 + (255 - 71) * white);
+      const b = Math.round(123 + (255 - 123) * white);
+
       ctx.save();
-      ctx.fillStyle = i % 9 === 0 ? "#f5dce5" : i % 3 === 0 ? "#ff789e" : "#ed477b";
-      ctx.shadowColor = "#f01859";
-      ctx.shadowBlur = 4;
+      ctx.globalAlpha = appear;
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.shadowColor = white > 0.2 ? `rgba(255,255,255,${0.35 + white * 0.55})` : "#f01859";
+      ctx.shadowBlur = 5 + white * 12;
       ctx.fillText(item.text, item.x, item.y);
       ctx.restore();
     }
-    if (visible < sequence.length) requestAnimationFrame(animate);
+
+    // Keep the subtle shimmer moving after all phrases have appeared.
+    requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
   return true;
