@@ -16,8 +16,16 @@
     <button class="secret" id="secret"><span class="lock">♥</span> СЕКРЕТНОЕ СООБЩЕНИЕ</button>
     <p class="hint" id="hint">(или просто нажми в любом месте)</p>
   </main>
+  <audio id="heartMusic" src="audio.mp3" preload="auto" playsinline></audio>
   <section class="heart-screen" id="heartScreen" aria-label="Сердце из признаний">
     <div class="heart"><canvas id="heartCanvas" aria-label="Сердце, собранное из фраз"></canvas></div>
+    <div class="finale" aria-live="polite">
+      <div class="new-year-greeting" id="newYearGreeting">С наступающим Новым годом!</div>
+      <div class="pandora-mark" id="pandoraMark" aria-label="Pandora">
+        <span class="pandora-crown">♛</span>
+        <span class="pandora-word">PANDORA</span>
+      </div>
+    </div>
   </section>
   <script src="app.js"></script>
 </body>
