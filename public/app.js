@@ -28,7 +28,7 @@ const heartPath = Array.from({ length: 3601 }, (_, i) => {
   };
 });
 
-function renderHeart(canvas) {
+function renderHeart(canvas, onFinale) {
   const rect = canvas.getBoundingClientRect();
   const width = rect.width, height = rect.height;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -137,6 +137,8 @@ function renderHeart(canvas) {
   // Reveal lasts approximately 10 seconds: 3.5s for the contour, 6.5s for the fill.
   const outlineDuration = 3500;
   const fillDuration = 6500;
+  const finalGlowDuration = 10000;
+  let finaleStarted = false;
   const outlineStep = outlineDuration / Math.max(1, outline.length);
   const fillStep = fillDuration / Math.max(1, interior.length);
   const revealedAt = new Array(sequence.length).fill(null);
@@ -185,7 +187,11 @@ function renderHeart(canvas) {
       ctx.restore();
     }
 
-    // Keep the subtle shimmer moving after all phrases have appeared.
+    // Keep the subtle shimmer moving for 10 seconds after the heart is fully assembled.
+    if (!finaleStarted && elapsed >= outlineDuration + fillDuration + finalGlowDuration) {
+      finaleStarted = true;
+      onFinale?.();
+    }
     requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
@@ -216,6 +222,40 @@ function startTerminalSequence() {
 }
 
 let heartRevealed = false;
+let finaleTimers = [];
+function playSelectedMusic() {
+  const audio = document.getElementById("heartMusic");
+  if (!audio) return;
+  audio.pause();
+  // The requested section is 2:20–2:35 of the supplied track.
+  const startAt = 140;
+  const stopAt = 155;
+  audio.volume = 0.88;
+  try { audio.currentTime = startAt; } catch (_) {}
+  const onMetadata = () => {
+    if (audio.currentTime < startAt || !Number.isFinite(audio.currentTime)) {
+      try { audio.currentTime = startAt; } catch (_) {}
+    }
+  };
+  audio.addEventListener("loadedmetadata", onMetadata, { once: true });
+  audio.addEventListener("timeupdate", () => {
+    if (audio.currentTime >= stopAt) {
+      audio.pause();
+      try { audio.currentTime = stopAt; } catch (_) {}
+    }
+  });
+  const playback = audio.play();
+  if (playback?.catch) playback.catch(error => console.warn("Music playback was blocked:", error));
+}
+
+function showFinale() {
+  const greeting = document.getElementById("newYearGreeting");
+  const pandora = document.getElementById("pandoraMark");
+  greeting?.classList.add("shown");
+  finaleTimers.push(window.setTimeout(() => pandora?.classList.add("lit"), 900));
+  finaleTimers.push(window.setTimeout(() => pandora?.classList.remove("lit"), 2900));
+}
+
 function revealHeart() {
   if (heartRevealed) return;
   const terminal = document.getElementById("terminal");
@@ -223,10 +263,11 @@ function revealHeart() {
   const canvas = document.getElementById("heartCanvas");
   if (!terminal || !screen || !canvas) return;
   heartRevealed = true;
+  playSelectedMusic();
   terminal.style.display = "none";
   screen.classList.add("visible");
   requestAnimationFrame(() => {
-    if (!renderHeart(canvas)) requestAnimationFrame(() => renderHeart(canvas));
+    if (!renderHeart(canvas, showFinale)) requestAnimationFrame(() => renderHeart(canvas, showFinale));
   });
 }
 
