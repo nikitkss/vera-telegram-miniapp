@@ -68,7 +68,6 @@ function renderHeart(canvas) {
     intersections.sort((a, b) => a - b);
     if (intersections.length < 2) continue;
 
-    // Separate scanline bands retain the indentation between the two upper lobes.
     const bands = [];
     for (let i = 0; i + 1 < intersections.length; i += 2) {
       const left = cx + intersections[i] * scaleX;
@@ -80,7 +79,6 @@ function renderHeart(canvas) {
       const available = right - left;
       const items = [];
       let used = 0;
-      // Pack complete phrases tightly; never split a confession into separate words.
       while (phraseCursor < phraseQueue.length) {
         let found = -1;
         let phraseWidth = 0;
@@ -117,13 +115,42 @@ function renderHeart(canvas) {
   }
   if (!rows.length) return false;
 
-  const all = rows.flat().sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy));
+  // First draw the outer contour: the first and last phrase of every row.
+  // Then gradually reveal the remaining phrases from the middle outward.
+  const outline = [];
+  const interior = [];
+  for (const row of rows) {
+    if (row.length === 1) {
+      outline.push(row[0]);
+    } else {
+      outline.push(row[0], row[row.length - 1]);
+      interior.push(...row.slice(1, -1));
+    }
+  }
+  outline.sort((a, b) => a.y - b.y || a.x - b.x);
+  interior.sort((a, b) => Math.abs(a.y - cy) - Math.abs(b.y - cy) || a.x - b.x);
+  const sequence = [
+    ...outline.map(item => ({ ...item, phase: "outline" })),
+    ...interior.map(item => ({ ...item, phase: "fill" }))
+  ];
+
   const startedAt = performance.now();
+  const outlineStep = 72;
+  const fillStep = 48;
+  const outlineDuration = outline.length * outlineStep;
+
   function animate(now) {
     ctx.clearRect(0, 0, width, height);
-    const visible = Math.min(all.length, Math.floor((now - startedAt) / 24) + 1);
+    const elapsed = now - startedAt;
+    let visible;
+    if (elapsed < outlineDuration) {
+      visible = Math.min(outline.length, Math.floor(elapsed / outlineStep) + 1);
+    } else {
+      const filled = Math.min(interior.length, Math.floor((elapsed - outlineDuration) / fillStep) + 1);
+      visible = outline.length + filled;
+    }
     for (let i = 0; i < visible; i++) {
-      const item = all[i];
+      const item = sequence[i];
       ctx.save();
       ctx.fillStyle = i % 9 === 0 ? "#f5dce5" : i % 3 === 0 ? "#ff789e" : "#ed477b";
       ctx.shadowColor = "#f01859";
@@ -131,7 +158,7 @@ function renderHeart(canvas) {
       ctx.fillText(item.text, item.x, item.y);
       ctx.restore();
     }
-    if (visible < all.length) requestAnimationFrame(animate);
+    if (visible < sequence.length) requestAnimationFrame(animate);
   }
   requestAnimationFrame(animate);
   return true;
