@@ -21,7 +21,10 @@ if (process.env.BOT_TOKEN) {
     await ctx.reply(
       'кое-что важное ♥',
       Markup.inlineKeyboard([
-        Markup.button.webApp('ОТКРЫТЬ', appUrl)
+        Markup.button.url(
+  'ОТКРЫТЬ',
+  'https://t.me/vera_secret_love_bot?startapp'
+)
       ])
     );
   });
